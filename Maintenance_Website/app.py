@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from datetime import datetime, timezone
+from pathlib import Path
 
 app = FastAPI(title="Streetlight Maintenance System")
 
@@ -68,6 +69,5 @@ def resolve_alert(event_id: str):
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
-
-    with open("index.html", "r", encoding="utf-8") as file:
-        return file.read()
+    html_file = Path(__file__).with_name("index.html")
+    return html_file.read_text(encoding="utf-8")

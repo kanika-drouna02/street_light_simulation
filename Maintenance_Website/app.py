@@ -70,4 +70,4 @@ def resolve_alert(event_id: str):
 def dashboard():
 
     with open("index.html", "r", encoding="utf-8") as file:
-        return file.read(
+        return file.read()

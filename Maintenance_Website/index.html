@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streetlight Maintenance Dashboard</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    margin: 0;
+    padding: 25px;
+    color: #172033;
+}
+
+h1 {
+    color: #12345a;
+}
+
+.cards {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 25px 0;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    flex: 1;
+    min-width: 150px;
+    box-shadow: 0 2px 8px #0001;
+}
+
+.card h2 {
+    margin: 0;
+    font-size: 30px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    margin-top: 20px;
+}
+
+th, td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background: #12345a;
+    color: white;
+}
+
+.pending {
+    color: #dc2626;
+    font-weight: bold;
+}
+
+.resolved {
+    color: #16a34a;
+    font-weight: bold;
+}
+
+button {
+    background: #12345a;
+    color: white;
+    border: 0;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Intelligent Streetlight Maintenance</h1>
+
+<p>Distributed Streetlight Failure Monitoring System</p>
+
+<div class="cards">
+
+    <div class="card">
+        <p>Total Streetlights</p>
+        <h2>3</h2>
+    </div>
+
+    <div class="card">
+        <p>Failed Streetlights</p>
+        <h2 id="failed">0</h2>
+    </div>
+
+    <div class="card">
+        <p>Maintenance Alerts</p>
+        <h2 id="total">0</h2>
+    </div>
+
+</div>
+
+<h2>Maintenance Alerts</h2>
+
+<table>
+<thead>
+<tr>
+    <th>Failed Node</th>
+    <th>Detected By</th>
+    <th>Failure Type</th>
+    <th>Timestamp</th>
+    <th>Status</th>
+    <th>Action</th>
+</tr>
+</thead>
+
+<tbody id="alertRows"></tbody>
+</table>
+
+<script>
+
+async function loadAlerts() {
+
+    const response = await fetch("/api/alerts");
+    const alerts = await response.json();
+
+    const rows = document.getElementById("alertRows");
+
+    rows.innerHTML = "";
+
+    const pending = alerts.filter(
+        a => a.status !== "RESOLVED"
+    );
+
+    document.getElementById("failed").textContent =
+        new Set(pending.map(a => a.failed_node)).size;
+
+    document.getElementById("total").textContent =
+        alerts.length;
+
+    alerts.forEach(alert => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            "Node " + alert.failed_node,
+            "Node " + alert.detected_by,
+            alert.failure_type,
+            new Date(alert.timestamp).toLocaleString(),
+            alert.status
+        ];
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        const action = document.createElement("td");
+
+        if (alert.status !== "RESOLVED") {
+
+            const button = document.createElement("button");
+
+            button.textContent = "Resolve";
+
+            button.onclick = async () => {
+
+                await fetch(
+                    "/api/alerts/" +
+                    encodeURIComponent(alert.event_id) +
+                    "/resolve",
+                    { method: "POST" }
+                );
+
+                loadAlerts();
+            };
+
+            action.appendChild(button);
+        } else {
+            action.textContent = "Completed";
+        }
+
+        row.appendChild(action);
+        rows.appendChild(row);
+    });
+}
+
+loadAlerts();
+setInterval(loadAlerts, 3000);
+
+</script>
+
+</body>
+</html>
